@@ -157,6 +157,13 @@ app.post('/auth/login', async (req, res) => {
 
     const user = userResult.rows[0];
 
+    // Account was created via Google OAuth and has no password set.
+    // bcrypt.compare throws "Illegal arguments: string, object" on a null hash,
+    // which surfaced to the client as a 500 "Server error".
+    if (!user.password) {
+      return res.status(401).json({ error: 'This account uses Google Sign-In. Please use the "Continue with Google" button.' });
+    }
+
     // Check password
     const validPassword = await bcrypt.compare(password, user.password);
     if (!validPassword) {
